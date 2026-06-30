@@ -111,6 +111,12 @@ npm install
 npm run dev
 ```
 
+Create a `.env` file in the frontend folder with the following variables:
+
+```text
+VITE_BACKEND_URL=http://localhost:8080
+```
+
 The frontend will run on:
 
 ```text

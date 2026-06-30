@@ -8,12 +8,17 @@ import { MdAdminPanelSettings } from "react-icons/md";
 import { useParams, useNavigate } from "react-router";
 import { useContext } from 'react';
 import { authContext } from '../App';
+import axios from 'axios';
 
 const Dashboard = () => {
   const [isActive, setIsActive] = useState("Profile")
-  const {token, isAdmin, userData} = useContext(authContext)
+  const {token, isAdmin, userData, loadInfo, setToken} = useContext(authContext)
   const navigate = useNavigate()
   const [message, setMessage]= useState(null)
+  
+  useEffect(() => {
+    loadInfo()
+  }, [])
 
   useEffect(() => {
     if (message) {
@@ -26,22 +31,40 @@ const Dashboard = () => {
 
 
   useEffect(() => {
-    if(!localStorage.getItem("token")){
+    if(token == null){
       navigate("/")
     }
-  },[])
+  },[token])
 
   const setActive = (e) => {
     setIsActive(e.currentTarget.title)
   }
 
   const logout = () => {
-    sessionStorage.removeItem("user_id")
-    navigate("/");
+    setToken(null)
   }
 
 const handleSubmit = async (e) => {
   e.preventDefault();
+
+  try{
+    await axios({
+      method: "post",
+      url: import.meta.env.VITE_BACKEND_URL + "/hospital/add",
+      headers: {
+        token: token
+      },
+      data: {
+        doctor: e.target.doctor.value,
+        title: e.target.title.value,
+        place: e.target.place.value,
+        date: e.target.date.value,
+        time: e.target.time.value,
+      }
+  })
+  }catch(err){
+    console.log(err);
+  }
 };
 
 
@@ -60,11 +83,11 @@ const handleSubmit = async (e) => {
               <div className='max-w-3xl w-full flex flex-col items-center gap-10'>
                 <div className='flex flex-col items-center gap-4'>
                   <div className='bg-blue-500 h-28 w-28 sm:h-32 sm:w-32 rounded-full flex items-center justify-center text-5xl text-white shadow-[0_8px_25px_rgba(0,0,0,0.18)] '>
-                    {userData && userData.firstname[0].toUpperCase()}
+                    {userData && userData.user.firstname[0].toUpperCase()}
                   </div>
                   <div className='text-center'>
                     <p className='text-4xl sm:text-5xl font-bold'>
-                      {userData && userData.firstname} {userData && userData.lastname}
+                      {userData && userData.user.firstname} {userData && userData.user.lastname}
                     </p>
                   </div>
                 </div>
@@ -72,24 +95,24 @@ const handleSubmit = async (e) => {
                   <div className='flex flex-col gap-4'>
                     <div className='flex justify-between md:flex-row flex-col'>
                       <span className='text-gray-600'>Username:</span>
-                      <span className='font-semibold'>{userData && userData.username}</span>
+                      <span className='font-semibold'>{userData && userData.user.username}</span>
                     </div>
                     <div className='flex justify-between md:flex-row flex-col'>
                       <span className='text-gray-600'>Phone:</span>
-                      <span className='font-semibold'>{userData && userData.phone}</span>
+                      <span className='font-semibold'>{userData && userData.user.phone}</span>
                     </div>
                     <div className='flex justify-between md:flex-row flex-col'>
                       <span className='text-gray-600'>Email:</span>
-                      <span className='font-semibold'>{userData && userData.email}</span>
+                      <span className='font-semibold'>{userData && userData.user.email}</span>
                     </div>
                   </div>
                 </div>
               </div>
             </div>
           )}
-          {/* {isActive === "Appointments" && (
+          {isActive === "Appointments" && (
             <div className='bg-white h-[80vh] md:h-full w-full rounded-xl p-4 text-3xl overflow-y-scroll'>
-              {appoints.message != "user id not found!!" && appoints.map((app, index) => (
+              {userData && userData.reserved.map((app, index) => (
                 <Appointment
                   doctor={app.doctor}
                   title={app.title}
@@ -97,12 +120,11 @@ const handleSubmit = async (e) => {
                   date={app.date}
                   time={app.time}
                   id={app.id}
-                  onUpdate={fetchUserAppointments}
                   key={index}
                 />
               ))}
             </div>
-          )} */}
+          )}
           {isActive === "Admin Panel" && (
             <div className='bg-white md:h-full w-full rounded-xl p-4 text-3xl overflow-y-scroll flex items-center justify-center flex-col'>
               <h1 className='mb-10 font-bold text-4xl'>Add New Appointment</h1>

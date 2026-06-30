@@ -2,12 +2,16 @@ import React, { useState, useEffect } from 'react';
 import Header from '../component/Header';
 import { Link, useNavigate } from 'react-router';
 import axios from 'axios';
+import { useContext } from 'react';
+import { authContext } from '../App';
 
 const SignUp = () => {
   const [message, setMessage] = useState(null);
   const navigate = useNavigate();
+  const {setToken} = useContext(authContext)
+
   useEffect(() => {
-    if(sessionStorage.getItem("token")){
+    if(localStorage.getItem("token")){
       navigate("/")
     }
   },[])
@@ -32,12 +36,11 @@ const SignUp = () => {
       const data = response.data
 
       if(data){
-        localStorage.setItem("token", data)
+        setToken(data)
         navigate("/")
       }
     }catch(err){
       setMessage(err)
-      console.log(err);
     }
   };
 

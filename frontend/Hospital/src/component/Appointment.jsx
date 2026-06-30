@@ -1,101 +1,104 @@
+import axios from 'axios';
 import React, { useState, useEffect } from 'react'
+import { useContext } from 'react';
 import { FaCalendarAlt } from "react-icons/fa";
 import { FaClock } from "react-icons/fa";
 import { useLocation, useNavigate } from 'react-router';
+import { authContext } from '../App';
 
-const Appointment = ({ doctor, title, place, date, time, id, status, onUpdate}) => {
+const Appointment = ({ doctor, title, place, date, time, id, status}) => {
   const [message, setMessage] = useState(null);
   const navigate = useNavigate();
   const location = useLocation()
   const [showComponent, setShowComponent] = useState(true)
-  const userId = sessionStorage.getItem("user_id");
+  const {token, loadInfo} = useContext(authContext)
 
   useEffect(() => {
     if (message) {
       const timer = setTimeout(() => {
         setMessage(null);
-      }, 1000);
+      }, 2000);
       return () => clearTimeout(timer);
     }
   }, [message]);
 
   const handleReserve = async () => {
-    if (userId && status !== "Reserved" ) {
-      const appointmentData = {
-        user_id: userId,
-        appoint_id: id
-      };
+    if(token){
+      try{
+        await axios({
+          method: "put",
+          url: import.meta.env.VITE_BACKEND_URL + "/hospital/reserve",
+          headers: {
+            token: token
+          },
+          data: {
+            id: id
+          }
+        })
 
-      try {
-        const response = await fetch("http://127.0.0.1:5000/appointments/userchoice", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify(appointmentData),
-        });
-        const data = await response.json();
-        if (response.ok && data.id) {
-          setMessage({ status: "success", message: "Appointment Reserved" });
-          onUpdate && onUpdate();
-        } else {
-          setMessage({ status: "fail", message: "This Appointment is already reserved" });
-        }
-      } catch (error) {
-        setMessage({ status: "fail", message: "Network error. Please try again later" });
+        setShowComponent(false)
+
+
+        setMessage({
+          status: "success",
+          message: "appointment reserved!"
+        })
+      }catch(err){
+        console.log(err)
       }
-    } else {
-      status !== "Reserved" && navigate("/login");
+    }else{
+      setMessage({
+        status: "fail",
+        message: "please login before reserving!"
+      })
     }
   };
 
-  const handleDeleteUser = async () => {
-    if (userId) {
-      const appointmentData = {
-        user_id: userId,
-        appoint_id: id
-      };
-      try {
-        const response = await fetch("http://127.0.0.1:5000/appointment/delete_appoint_user", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify(appointmentData),
-        });
-        const data = await response.json();
-        if (response.ok) {
-          setMessage({ status: "success", message: "Successfully Removed" });
-          setShowComponent(false);
-          onUpdate && onUpdate()
-        } else {
-          setMessage({ status: "fail", message: data.error || "failed to remove appointment" });
+  const handleUnreserve = async () => {
+    try{
+      await axios({
+        method: "put",
+        url: import.meta.env.VITE_BACKEND_URL + "/hospital/unreserve",
+        headers: {
+          token: token
+        },
+        data: {
+          id: id
         }
-      } catch (error) {
-        setMessage({ status: "fail", message: "Network error. Please try again later" });
-      }
+      })
+
+      await loadInfo()
+      setShowComponent(false)
+      setMessage({
+        status: "success",
+        message: "appointment un-reserved!"
+      })
+    }catch(err){
+      console.log(err);
     }
   };
   
   const handleDeleteAdmin = async () => {
-    if (userId) {
-      const appointmentData = {
-        appoint_id: id
-      };
+      try{
+        await axios({
+          method: "delete",
+          url: import.meta.env.VITE_BACKEND_URL + "/hospital/delete",
+          headers: {
+            token: token
+          },
+          data: {
+            id: id
+          }
+        })
 
-      try {
-        const response = await fetch("http://127.0.0.1:5000/appointment/delete_appoint", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify(appointmentData),
-        });
-        const data = await response.json();
-        if (response.ok && data.id) {
-          setMessage({ status: "fail", message: "Failed to remove appointment" });
-        } else {
-          setMessage({ status: "success", message: "Successfully Removed" });
-          onUpdate && onUpdate();
-        }
-      } catch (error) {
-        setMessage({ status: "fail", message: "Network error. Please try again later" });
+        setMessage({
+          status: "success",
+          message: "appointment deleted!"
+        })
+        setShowComponent(false)
+      }catch(err){
+        console.log(err);
       }
-    }
   }
 
   if(showComponent){
@@ -129,9 +132,9 @@ const Appointment = ({ doctor, title, place, date, time, id, status, onUpdate}) 
         {location.pathname.includes("/dashboard") && (
           <button
           className='md:text-2xl bg-red-600 p-3 rounded-xl text-white cursor-pointer font-medium hover:bg-red-700 transition'
-          onClick={handleDeleteUser}
+          onClick={handleUnreserve}
           >
-            Delete Appointment
+            un-reserve Appointment
           </button>
         )}
         {location.pathname.includes("/appointments") && (
@@ -140,7 +143,7 @@ const Appointment = ({ doctor, title, place, date, time, id, status, onUpdate}) 
           className='md:text-2xl bg-red-600 p-3 rounded-xl text-white cursor-pointer font-medium hover:bg-red-700 transition'
           onClick={handleDeleteAdmin}
           >
-            Remove Appointment
+            Delete Appointment
           </button>
           <button
             className={`md:text-2xl ${status === "Reserved" ? "bg-gray-600 hover:bg-gray-700" : "bg-blue-600 hover:bg-blue-700 cursor-pointer"} p-3 rounded-xl text-white font-medium transition`}

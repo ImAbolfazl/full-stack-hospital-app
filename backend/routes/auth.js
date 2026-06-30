@@ -1,5 +1,5 @@
 import express from "express"
-import {getUserByID, createUser, getAllUsers, getUserByUsername} from "../src/db.js"
+import {getUserByID, createUser, getAllUsers, getUserByUsername, getAppointmentsByUserID} from "../src/db.js"
 import jwt from "jsonwebtoken"
 import bcrypt from "bcrypt"
 import authMiddleware from "../middleware/auth.js"
@@ -18,7 +18,7 @@ router.post("/register", async (req, res) => {
         if(checkUser){return res.status(403).json("username is already used")}
 
         const hashedPassword = await bcrypt.hash(password, 10)
-        const user = createUser(firstname, lastname, username, email, number, hashedPassword)
+        const user = await createUser(firstname, lastname, username, email, number, hashedPassword)
 
         const token = jwt.sign({id: user.id}, process.env.SECRET_KEY, {expiresIn: "7d"})
 
@@ -50,8 +50,12 @@ router.post("/login", async (req, res) => {
 
 router.get("/check", authMiddleware, async (req, res) => {
     const user = await getUserByID(req.userId)
+    const reserved = await getAppointmentsByUserID(req.userId)
 
-    res.status(200).json(user)
+    res.status(200).json({
+        user: user,
+        reserved: reserved
+    })
 })
 
 router.get("/admin", authMiddleware, adminMiddleware, async (req, res) => {

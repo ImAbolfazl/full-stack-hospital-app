@@ -20,9 +20,17 @@ const App = () => {
   const [userData, setUserData] = useState(null)
 
   useEffect(() =>{
-    !token && setLoading(true)
+    if(token == null){
+      localStorage.removeItem("token")
+      loadInfo()
+      setLoading(true)
+    }else{
+      localStorage.setItem("token", token)
+      loadInfo()
+    }
+  }, [token])
 
-    const checkToken = async () => {
+    const loadInfo = async () => {
       if(token){
         try{
           const response = await axios({
@@ -48,19 +56,14 @@ const App = () => {
               token: token
             }
           })
-
           setIsAdmin(true)
         }catch(err){
           setIsAdmin(false)
-          console.log(err);
         }
 
         setLoading(true)
       }
     }
-
-    checkToken()
-  }, [])
 
   if(!loading){
     return <div className='h-screen flex items-center justify-center'>
@@ -69,7 +72,7 @@ const App = () => {
   }
 
   return (
-    <authContext.Provider value={{token, isAdmin, userData}}>
+    <authContext.Provider value={{token, isAdmin, userData, setToken, loadInfo}}>
         <Routes>
           <Route path="/" element={<Home/>}/>
           <Route path="/login" element={<Login/>}/>

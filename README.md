@@ -1,3 +1,6 @@
+<img width="1919" height="965" alt="preview image" src="https://github.com/user-attachments/assets/d6c17abe-7e1d-4a5c-a519-94f9cd91ecdc" />
+
+
 # Full Stack Hospital App
 
 A full-stack hospital appointment application built with **ReactJS**, **NodeJS**, and **ExpressJS**. Users can register and log in to their account to reserve appointments, while admins can create, list, and delete appointments with a clean and responsive UI built using **ReactJS** and **Tailwind CSS**.

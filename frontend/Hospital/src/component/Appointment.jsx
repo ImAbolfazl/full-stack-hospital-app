@@ -11,7 +11,7 @@ const Appointment = ({ doctor, title, place, date, time, id, status}) => {
   const navigate = useNavigate();
   const location = useLocation()
   const [showComponent, setShowComponent] = useState(true)
-  const {token, loadInfo} = useContext(authContext)
+  const {token, loadInfo, isAdmin} = useContext(authContext)
 
   useEffect(() => {
     if (message) {
@@ -139,12 +139,16 @@ const Appointment = ({ doctor, title, place, date, time, id, status}) => {
         )}
         {location.pathname.includes("/appointments") && (
           <>
-          <button
-          className='md:text-2xl bg-red-600 p-3 rounded-xl text-white cursor-pointer font-medium hover:bg-red-700 transition'
-          onClick={handleDeleteAdmin}
-          >
-            Delete Appointment
-          </button>
+          {
+            isAdmin && (
+              <button
+                className='md:text-2xl bg-red-600 p-3 rounded-xl text-white cursor-pointer font-medium hover:bg-red-700 transition'
+                onClick={handleDeleteAdmin}
+                >
+                  Delete Appointment
+              </button>
+            )
+          }
           <button
             className={`md:text-2xl ${status === "Reserved" ? "bg-gray-600 hover:bg-gray-700" : "bg-blue-600 hover:bg-blue-700 cursor-pointer"} p-3 rounded-xl text-white font-medium transition`}
             onClick={handleReserve}
